@@ -1,0 +1,24 @@
+{
+	"name": "TG_1ProdReady_PL_6",
+	"properties": {
+		"annotations": [],
+		"runtimeState": "Stopped",
+		"pipelines": [
+			{
+				"pipelineReference": {
+					"referenceName": "6 PL  Prod Ready PL",
+					"type": "PipelineReference"
+				}
+			}
+		],
+		"type": "ScheduleTrigger",
+		"typeProperties": {
+			"recurrence": {
+				"frequency": "Minute",
+				"interval": 15,
+				"startTime": "2026-12-10T10:59:00",
+				"timeZone": "India Standard Time"
+			}
+		}
+	}
+}

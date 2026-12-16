@@ -1,0 +1,24 @@
+{
+	"name": "DS_dataflow_Pl4",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_ADL",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "DelimitedText",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"folderPath": "sinkADLS/Pl4_sink_destination",
+				"fileSystem": "adls-gen2-ade"
+			},
+			"columnDelimiter": ",",
+			"escapeChar": "\\",
+			"firstRowAsHeader": true,
+			"quoteChar": "\""
+		},
+		"schema": []
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

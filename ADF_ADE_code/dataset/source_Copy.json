@@ -1,0 +1,30 @@
+{
+	"name": "source_Copy",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_ADL",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "DelimitedText",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": "New Text Document.txt",
+				"folderPath": "sourceADLS/sourceCSVfiles",
+				"fileSystem": "adls-gen2-ade"
+			},
+			"columnDelimiter": ",",
+			"escapeChar": "\\",
+			"firstRowAsHeader": true,
+			"quoteChar": "\""
+		},
+		"schema": [
+			{
+				"name": "siva sai is a good boy ",
+				"type": "String"
+			}
+		]
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

@@ -1,0 +1,187 @@
+{
+	"name": "dataflowPL_11_SCD_Type_2",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "DS_Latest_src_PL_11",
+						"type": "DatasetReference"
+					},
+					"name": "sourceSCDCST11"
+				},
+				{
+					"dataset": {
+						"referenceName": "DS_sql_PL_11_dest",
+						"type": "DatasetReference"
+					},
+					"name": "destSCDCST11"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "DS_sql_db_src_table",
+						"type": "DatasetReference"
+					},
+					"name": "sinkSQLDBinsert"
+				},
+				{
+					"dataset": {
+						"referenceName": "AzureSqlTable1",
+						"type": "DatasetReference"
+					},
+					"name": "sinkUPDATE"
+				}
+			],
+			"transformations": [
+				{
+					"name": "derivedColHashCodeSRC"
+				},
+				{
+					"name": "derivedColHashCodeDEST"
+				},
+				{
+					"name": "existsSRC1"
+				},
+				{
+					"name": "IsCurrent"
+				},
+				{
+					"name": "SelectColsExceptHASH"
+				},
+				{
+					"name": "ExistsCustId"
+				},
+				{
+					"name": "existsDESTto0"
+				},
+				{
+					"name": "alterIsCurrentto0"
+				},
+				{
+					"name": "derivedColumn1IsCurrent"
+				},
+				{
+					"name": "select1"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          CustomerID as integer,",
+				"          CustomerName as string,",
+				"          City as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     ignoreNoFilesFound: false,",
+				"     partitionBy('hash', 1)) ~> sourceSCDCST11",
+				"source(output(",
+				"          CustomerKey as integer,",
+				"          CustomerID as integer,",
+				"          CustomerName as string,",
+				"          City as string,",
+				"          StartDate as date,",
+				"          EndDate as date,",
+				"          IsCurrent as boolean",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table',",
+				"     partitionBy('hash', 1)) ~> destSCDCST11",
+				"sourceSCDCST11 derive(HashCode = md5(CustomerID,CustomerName,City),",
+				"     partitionBy('hash', 1)) ~> derivedColHashCodeSRC",
+				"destSCDCST11 derive(HashCode = md5(CustomerID,CustomerName,City)) ~> derivedColHashCodeDEST",
+				"derivedColHashCodeSRC, derivedColHashCodeDEST exists(derivedColHashCodeSRC@HashCode == derivedColHashCodeDEST@HashCode,",
+				"     negate:true,",
+				"     partitionBy('hash', 1),",
+				"     broadcast: 'auto')~> existsSRC1",
+				"existsSRC1 derive(IsCurrent = 1,",
+				"     partitionBy('hash', 1)) ~> IsCurrent",
+				"IsCurrent select(mapColumn(",
+				"          CustomerID,",
+				"          CustomerName,",
+				"          City,",
+				"          IsCurrent",
+				"     ),",
+				"     partitionBy('hash', 1),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> SelectColsExceptHASH",
+				"derivedColHashCodeDEST, derivedColHashCodeSRC exists(destSCDCST11@CustomerID == sourceSCDCST11@CustomerID,",
+				"     negate:false,",
+				"     broadcast: 'auto')~> ExistsCustId",
+				"ExistsCustId, derivedColHashCodeSRC exists(derivedColHashCodeDEST@HashCode == derivedColHashCodeSRC@HashCode,",
+				"     negate:true,",
+				"     partitionBy('hash', 1),",
+				"     broadcast: 'auto')~> existsDESTto0",
+				"derivedColumn1IsCurrent alterRow(updateIf(1==1),",
+				"     partitionBy('hash', 1)) ~> alterIsCurrentto0",
+				"existsDESTto0 derive(IsCurrent = 0,",
+				"     partitionBy('hash', 1)) ~> derivedColumn1IsCurrent",
+				"alterIsCurrentto0 select(mapColumn(",
+				"          CustomerKey,",
+				"          CustomerID,",
+				"          CustomerName,",
+				"          City,",
+				"          StartDate,",
+				"          EndDate,",
+				"          IsCurrent",
+				"     ),",
+				"     partitionBy('hash', 1),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> select1",
+				"SelectColsExceptHASH sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          CustomerKey as integer,",
+				"          CustomerID as integer,",
+				"          CustomerName as string,",
+				"          City as string,",
+				"          StartDate as date,",
+				"          EndDate as date,",
+				"          IsCurrent as boolean",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError') ~> sinkSQLDBinsert",
+				"select1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          CustomerKey as integer,",
+				"          CustomerID as integer,",
+				"          CustomerName as string,",
+				"          City as string,",
+				"          StartDate as date,",
+				"          EndDate as date,",
+				"          IsCurrent as boolean",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:false,",
+				"     updateable:true,",
+				"     upsertable:false,",
+				"     keys:['CustomerKey'],",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          CustomerKey,",
+				"          CustomerID,",
+				"          CustomerName,",
+				"          City,",
+				"          StartDate,",
+				"          EndDate,",
+				"          IsCurrent",
+				"     ),",
+				"     partitionBy('hash', 1)) ~> sinkUPDATE"
+			]
+		}
+	}
+}

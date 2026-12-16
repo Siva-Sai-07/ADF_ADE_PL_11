@@ -1,0 +1,61 @@
+{
+	"name": "DF_PL_8_scd_type",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "DS_PL_8_src_SCD_t1",
+						"type": "DatasetReference"
+					},
+					"name": "SCDsource"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "DS_sink_sql_db",
+						"type": "DatasetReference"
+					},
+					"name": "SinkPL8SQLDB"
+				}
+			],
+			"transformations": [
+				{
+					"name": "alterRowSCDt1"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          Employee_ID as integer,",
+				"          First_Name as string,",
+				"          Salary as integer,",
+				"          Location as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     ignoreNoFilesFound: false,",
+				"     partitionBy('hash', 1)) ~> SCDsource",
+				"SCDsource alterRow(upsertIf(1==1)) ~> alterRowSCDt1",
+				"alterRowSCDt1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          Employee_ID as integer,",
+				"          First_Name as string,",
+				"          Salary as integer,",
+				"          Location as string",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:false,",
+				"     updateable:false,",
+				"     upsertable:true,",
+				"     keys:['Employee_ID'],",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError') ~> SinkPL8SQLDB"
+			]
+		}
+	}
+}

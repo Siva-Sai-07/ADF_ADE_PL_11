@@ -1,0 +1,95 @@
+{
+	"name": "DataFlow_PL4",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "DS_PL4_src",
+						"type": "DatasetReference"
+					},
+					"name": "source1"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "TF_PL4_DS",
+						"type": "DatasetReference"
+					},
+					"name": "TfSink"
+				}
+			],
+			"transformations": [
+				{
+					"name": "selectSTPL4"
+				},
+				{
+					"name": "WherePL4"
+				},
+				{
+					"name": "SplitCase"
+				},
+				{
+					"name": "TotalSalesPL4"
+				},
+				{
+					"name": "UKgrpbyCustID"
+				},
+				{
+					"name": "orderby"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          InvoiceNo as integer,",
+				"          StockCode as integer,",
+				"          Description as string,",
+				"          Quantity as integer,",
+				"          InvoiceDate as date,",
+				"          UnitPrice as float,",
+				"          CustomerID as float,",
+				"          Country as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     inferDriftedColumnTypes: true,",
+				"     ignoreNoFilesFound: false,",
+				"     partitionBy('hash', 1)) ~> source1",
+				"source1 select(mapColumn(",
+				"          InvoiceNo,",
+				"          Description,",
+				"          Quantity,",
+				"          UnitPrice,",
+				"          CustomerID,",
+				"          Country",
+				"     ),",
+				"     partitionBy('hash', 1),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selectSTPL4",
+				"selectSTPL4 filter(InvoiceNo != 537670) ~> WherePL4",
+				"WherePL4 split(Country == 'United Kingdom',",
+				"     Country == 'France',",
+				"     Country == 'Germany',",
+				"     disjoint: false,",
+				"     partitionBy('hash', 1)) ~> SplitCase@(UK, France, Germany, Others)",
+				"SplitCase@Germany aggregate(groupBy(CustomerID),",
+				"     Total_sales = sum(toInteger(UnitPrice) * toInteger(Quantity)),",
+				"     partitionBy('hash', 1)) ~> TotalSalesPL4",
+				"SplitCase@UK aggregate(groupBy(CustomerID),",
+				"     Total_sales_UK_By_CustID = sum(toInteger(Quantity) * toInteger(UnitPrice)),",
+				"     partitionBy('hash', 1)) ~> UKgrpbyCustID",
+				"UKgrpbyCustID sort(desc(Total_sales_UK_By_CustID, true),",
+				"     partitionBy('hash', 1)) ~> orderby",
+				"orderby sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     umask: 0022,",
+				"     preCommands: [],",
+				"     postCommands: [],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> TfSink"
+			]
+		}
+	}
+}

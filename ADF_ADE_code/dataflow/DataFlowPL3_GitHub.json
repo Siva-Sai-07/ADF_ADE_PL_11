@@ -1,0 +1,55 @@
+{
+	"name": "DataFlowPL3_GitHub",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "SourcePL3gitHub",
+						"type": "DatasetReference"
+					},
+					"name": "sourceGitHubPL3"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "DS_Sink_PL3",
+						"type": "DatasetReference"
+					},
+					"name": "SinkPL3"
+				}
+			],
+			"transformations": [
+				{
+					"name": "pivot0PL3"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          ID as integer,",
+				"          Product as string,",
+				"          Sales as integer",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     ignoreNoFilesFound: false,",
+				"     partitionBy('hash', 1)) ~> sourceGitHubPL3",
+				"sourceGitHubPL3 pivot(groupBy(ID),",
+				"     pivotBy(Product),",
+				"     Total_amount_ = sum(Sales),",
+				"     columnNaming: '$N$V',",
+				"     lateral: true,",
+				"     partitionBy('hash', 1)) ~> pivot0PL3",
+				"pivot0PL3 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     umask: 0022,",
+				"     preCommands: [],",
+				"     postCommands: [],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> SinkPL3"
+			]
+		}
+	}
+}

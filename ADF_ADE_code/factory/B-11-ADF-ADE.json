@@ -1,0 +1,16 @@
+{
+	"name": "B-11-ADF-ADE",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "polandcentral",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "8424694f-199b-4229-bcbd-cbc6cb532508",
+		"tenantId": "15a604c4-e264-4faa-9ec2-1b57e8e57c77"
+	}
+}
