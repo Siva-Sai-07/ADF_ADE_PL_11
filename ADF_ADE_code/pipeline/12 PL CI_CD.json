@@ -1,0 +1,17 @@
+{
+	"name": "12 PL CI_CD",
+	"properties": {
+		"activities": [
+			{
+				"name": "Wait PL 12",
+				"type": "Wait",
+				"dependsOn": [],
+				"userProperties": [],
+				"typeProperties": {
+					"waitTimeInSeconds": 5
+				}
+			}
+		],
+		"annotations": []
+	}
+}
