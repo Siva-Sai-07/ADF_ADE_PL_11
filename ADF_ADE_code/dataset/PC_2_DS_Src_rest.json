@@ -1,0 +1,12 @@
+{
+	"name": "PC_2_DS_Src_rest",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_REST_api",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "RestResource",
+		"schema": []
+	}
+}
