@@ -1,0 +1,30 @@
+{
+	"name": "PC_1_sql_src_copy",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_SQL_DB",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"p_db_name": {
+				"type": "string"
+			},
+			"p_tb_name": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [],
+		"typeProperties": {
+			"schema": {
+				"value": "@dataset().p_db_name",
+				"type": "Expression"
+			},
+			"table": {
+				"value": "@dataset().p_tb_name",
+				"type": "Expression"
+			}
+		}
+	}
+}
