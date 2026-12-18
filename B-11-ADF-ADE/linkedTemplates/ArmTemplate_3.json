@@ -1,0 +1,476 @@
+{
+	"$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"type": "string",
+			"metadata": "Data Factory name",
+			"defaultValue": "B-11-ADF-ADE"
+		}
+	},
+	"variables": {
+		"factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+	},
+	"resources": [
+		{
+			"name": "[concat(parameters('factoryName'), '/DF_PL_8_scd_type')]",
+			"type": "Microsoft.DataFactory/factories/dataflows",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"type": "MappingDataFlow",
+				"typeProperties": {
+					"sources": [
+						{
+							"dataset": {
+								"referenceName": "DS_PL_8_src_SCD_t1",
+								"type": "DatasetReference"
+							},
+							"name": "SCDsource"
+						}
+					],
+					"sinks": [
+						{
+							"dataset": {
+								"referenceName": "DS_sink_sql_db",
+								"type": "DatasetReference"
+							},
+							"name": "SinkPL8SQLDB"
+						}
+					],
+					"transformations": [
+						{
+							"name": "alterRowSCDt1"
+						}
+					],
+					"scriptLines": [
+						"source(output(",
+						"          Employee_ID as integer,",
+						"          First_Name as string,",
+						"          Salary as integer,",
+						"          Location as string",
+						"     ),",
+						"     allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     ignoreNoFilesFound: false,",
+						"     partitionBy('hash', 1)) ~> SCDsource",
+						"SCDsource alterRow(upsertIf(1==1)) ~> alterRowSCDt1",
+						"alterRowSCDt1 sink(allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     input(",
+						"          Employee_ID as integer,",
+						"          First_Name as string,",
+						"          Salary as integer,",
+						"          Location as string",
+						"     ),",
+						"     deletable:false,",
+						"     insertable:false,",
+						"     updateable:false,",
+						"     upsertable:true,",
+						"     keys:['Employee_ID'],",
+						"     format: 'table',",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true,",
+						"     errorHandlingOption: 'stopOnFirstError') ~> SinkPL8SQLDB"
+					]
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/dataflowPL_11_SCD_Type_2')]",
+			"type": "Microsoft.DataFactory/factories/dataflows",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"type": "MappingDataFlow",
+				"typeProperties": {
+					"sources": [
+						{
+							"dataset": {
+								"referenceName": "DS_Latest_src_PL_11",
+								"type": "DatasetReference"
+							},
+							"name": "sourceSCDCST11"
+						},
+						{
+							"dataset": {
+								"referenceName": "DS_sql_PL_11_dest",
+								"type": "DatasetReference"
+							},
+							"name": "destSCDCST11"
+						}
+					],
+					"sinks": [
+						{
+							"dataset": {
+								"referenceName": "DS_sql_db_src_table",
+								"type": "DatasetReference"
+							},
+							"name": "sinkSQLDBinsert"
+						},
+						{
+							"dataset": {
+								"referenceName": "AzureSqlTable1",
+								"type": "DatasetReference"
+							},
+							"name": "sinkUPDATE"
+						}
+					],
+					"transformations": [
+						{
+							"name": "derivedColHashCodeSRC"
+						},
+						{
+							"name": "derivedColHashCodeDEST"
+						},
+						{
+							"name": "existsSRC1"
+						},
+						{
+							"name": "IsCurrent"
+						},
+						{
+							"name": "SelectColsExceptHASH"
+						},
+						{
+							"name": "ExistsCustId"
+						},
+						{
+							"name": "existsDESTto0"
+						},
+						{
+							"name": "alterIsCurrentto0"
+						},
+						{
+							"name": "derivedColumn1IsCurrent"
+						},
+						{
+							"name": "select1"
+						}
+					],
+					"scriptLines": [
+						"source(output(",
+						"          CustomerID as integer,",
+						"          CustomerName as string,",
+						"          City as string",
+						"     ),",
+						"     allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     ignoreNoFilesFound: false,",
+						"     partitionBy('hash', 1)) ~> sourceSCDCST11",
+						"source(output(",
+						"          CustomerKey as integer,",
+						"          CustomerID as integer,",
+						"          CustomerName as string,",
+						"          City as string,",
+						"          StartDate as date,",
+						"          EndDate as date,",
+						"          IsCurrent as boolean",
+						"     ),",
+						"     allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     isolationLevel: 'READ_UNCOMMITTED',",
+						"     format: 'table',",
+						"     partitionBy('hash', 1)) ~> destSCDCST11",
+						"sourceSCDCST11 derive(HashCode = md5(CustomerID,CustomerName,City),",
+						"     partitionBy('hash', 1)) ~> derivedColHashCodeSRC",
+						"destSCDCST11 derive(HashCode = md5(CustomerID,CustomerName,City)) ~> derivedColHashCodeDEST",
+						"derivedColHashCodeSRC, derivedColHashCodeDEST exists(derivedColHashCodeSRC@HashCode == derivedColHashCodeDEST@HashCode,",
+						"     negate:true,",
+						"     partitionBy('hash', 1),",
+						"     broadcast: 'auto')~> existsSRC1",
+						"existsSRC1 derive(IsCurrent = 1,",
+						"     partitionBy('hash', 1)) ~> IsCurrent",
+						"IsCurrent select(mapColumn(",
+						"          CustomerID,",
+						"          CustomerName,",
+						"          City,",
+						"          IsCurrent",
+						"     ),",
+						"     partitionBy('hash', 1),",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true) ~> SelectColsExceptHASH",
+						"derivedColHashCodeDEST, derivedColHashCodeSRC exists(destSCDCST11@CustomerID == sourceSCDCST11@CustomerID,",
+						"     negate:false,",
+						"     broadcast: 'auto')~> ExistsCustId",
+						"ExistsCustId, derivedColHashCodeSRC exists(derivedColHashCodeDEST@HashCode == derivedColHashCodeSRC@HashCode,",
+						"     negate:true,",
+						"     partitionBy('hash', 1),",
+						"     broadcast: 'auto')~> existsDESTto0",
+						"derivedColumn1IsCurrent alterRow(updateIf(1==1),",
+						"     partitionBy('hash', 1)) ~> alterIsCurrentto0",
+						"existsDESTto0 derive(IsCurrent = 0,",
+						"     partitionBy('hash', 1)) ~> derivedColumn1IsCurrent",
+						"alterIsCurrentto0 select(mapColumn(",
+						"          CustomerKey,",
+						"          CustomerID,",
+						"          CustomerName,",
+						"          City,",
+						"          StartDate,",
+						"          EndDate,",
+						"          IsCurrent",
+						"     ),",
+						"     partitionBy('hash', 1),",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true) ~> select1",
+						"SelectColsExceptHASH sink(allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     input(",
+						"          CustomerKey as integer,",
+						"          CustomerID as integer,",
+						"          CustomerName as string,",
+						"          City as string,",
+						"          StartDate as date,",
+						"          EndDate as date,",
+						"          IsCurrent as boolean",
+						"     ),",
+						"     deletable:false,",
+						"     insertable:true,",
+						"     updateable:false,",
+						"     upsertable:false,",
+						"     format: 'table',",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true,",
+						"     errorHandlingOption: 'stopOnFirstError') ~> sinkSQLDBinsert",
+						"select1 sink(allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     input(",
+						"          CustomerKey as integer,",
+						"          CustomerID as integer,",
+						"          CustomerName as string,",
+						"          City as string,",
+						"          StartDate as date,",
+						"          EndDate as date,",
+						"          IsCurrent as boolean",
+						"     ),",
+						"     deletable:false,",
+						"     insertable:false,",
+						"     updateable:true,",
+						"     upsertable:false,",
+						"     keys:['CustomerKey'],",
+						"     format: 'table',",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true,",
+						"     errorHandlingOption: 'stopOnFirstError',",
+						"     mapColumn(",
+						"          CustomerKey,",
+						"          CustomerID,",
+						"          CustomerName,",
+						"          City,",
+						"          StartDate,",
+						"          EndDate,",
+						"          IsCurrent",
+						"     ),",
+						"     partitionBy('hash', 1)) ~> sinkUPDATE"
+					]
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/11 PL SCD Type  2')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Data flowSCD2",
+						"type": "ExecuteDataFlow",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"dataflow": {
+								"referenceName": "dataflowPL_11_SCD_Type_2",
+								"type": "DataFlowReference",
+								"parameters": {},
+								"datasetParameters": {
+									"sourceSCDCST11": {},
+									"destSCDCST11": {},
+									"sinkSQLDBinsert": {},
+									"sinkUPDATE": {}
+								}
+							},
+							"staging": {},
+							"compute": {
+								"coreCount": 8,
+								"computeType": "General"
+							},
+							"traceLevel": "Fine"
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"annotations": [],
+				"lastPublishTime": "2026-12-12T19:02:53Z"
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/dataflows/dataflowPL_11_SCD_Type_2')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/6 PL  Prod Ready PL')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Execute Pipeline PL1",
+						"type": "ExecutePipeline",
+						"dependsOn": [],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "1CopyData_ADLS",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {}
+						}
+					},
+					{
+						"name": "Execute Pipeline PL2",
+						"type": "ExecutePipeline",
+						"dependsOn": [
+							{
+								"activity": "Execute Pipeline PL1",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "2pipelineGITHUB",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {}
+						}
+					},
+					{
+						"name": "Execute Pipeline 3",
+						"type": "ExecutePipeline",
+						"dependsOn": [
+							{
+								"activity": "Execute Pipeline PL2",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "3 PL instead_of_s3_github_clean",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {}
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"annotations": [],
+				"lastPublishTime": "2026-12-08T12:58:54Z"
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/8 PL SCD Type 1')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "DF_PL_8_scd_type",
+						"type": "ExecuteDataFlow",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"dataflow": {
+								"referenceName": "DF_PL_8_scd_type",
+								"type": "DataFlowReference",
+								"parameters": {},
+								"datasetParameters": {
+									"SCDsource": {},
+									"SinkPL8SQLDB": {}
+								}
+							},
+							"staging": {},
+							"compute": {
+								"coreCount": 8,
+								"computeType": "General"
+							},
+							"traceLevel": "Fine"
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"annotations": [],
+				"lastPublishTime": "2026-12-08T18:20:39Z"
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/dataflows/DF_PL_8_scd_type')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/TG_1ProdReady_PL_6')]",
+			"type": "Microsoft.DataFactory/factories/triggers",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"runtimeState": "Stopped",
+				"pipelines": [
+					{
+						"pipelineReference": {
+							"referenceName": "6 PL  Prod Ready PL",
+							"type": "PipelineReference"
+						},
+						"parameters": {}
+					}
+				],
+				"type": "ScheduleTrigger",
+				"typeProperties": {
+					"recurrence": {
+						"frequency": "Minute",
+						"interval": 15,
+						"startTime": "2026-12-10T10:59:00",
+						"timeZone": "India Standard Time"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/6 PL  Prod Ready PL')]"
+			]
+		}
+	]
+}

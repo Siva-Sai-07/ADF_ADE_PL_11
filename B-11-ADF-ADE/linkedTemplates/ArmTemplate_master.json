@@ -23,6 +23,10 @@
 			"type": "string",
 			"defaultValue": "https://raw.githubusercontent.com/"
 		},
+		"LS_REST_api_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://pokeapi.co/api/v2/pokemon"
+		},
 		"LS_SQL_DB_properties_typeProperties_server": {
 			"type": "string",
 			"defaultValue": "sqldatabaseserverjan.database.windows.net"
@@ -73,6 +77,9 @@
 					},
 					"LS_HTTP_properties_typeProperties_url": {
 						"value": "[parameters('LS_HTTP_properties_typeProperties_url')]"
+					},
+					"LS_REST_api_properties_typeProperties_url": {
+						"value": "[parameters('LS_REST_api_properties_typeProperties_url')]"
 					}
 				}
 			},
@@ -125,6 +132,26 @@
 			},
 			"dependsOn": [
 				"[resourceId('Microsoft.Resources/deployments', 'B-11-ADF-ADE_ArmTemplate_1')]"
+			]
+		},
+		{
+			"name": "B-11-ADF-ADE_ArmTemplate_3",
+			"type": "Microsoft.Resources/deployments",
+			"apiVersion": "2024-03-01",
+			"properties": {
+				"mode": "incremental",
+				"templateLink": {
+					"uri": "[concat(parameters('containerUri'), '/ArmTemplate_3.json', parameters('containerSasToken'))]",
+					"contentVersion": "1.0.0.0"
+				},
+				"parameters": {
+					"factoryName": {
+						"value": "[parameters('factoryName')]"
+					}
+				}
+			},
+			"dependsOn": [
+				"[resourceId('Microsoft.Resources/deployments', 'B-11-ADF-ADE_ArmTemplate_2')]"
 			]
 		}
 	]
