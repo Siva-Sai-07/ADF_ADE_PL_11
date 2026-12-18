@@ -25,6 +25,33 @@
 	},
 	"resources": [
 		{
+			"name": "[concat(parameters('factoryName'), '/TF_PL4_DS')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "LS_ADL",
+					"type": "LinkedServiceReference"
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": "Transformed_PL4",
+						"folderPath": "ReportingADLS",
+						"fileSystem": "adls-gen2-ade"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/sink_GITHUB')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -858,160 +885,22 @@
 			]
 		},
 		{
-			"name": "[concat(parameters('factoryName'), '/DataFlowPL3_GitHub')]",
-			"type": "Microsoft.DataFactory/factories/dataflows",
+			"name": "[concat(parameters('factoryName'), '/PC_1_DS_SQL_src')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
 			"properties": {
-				"type": "MappingDataFlow",
-				"typeProperties": {
-					"sources": [
-						{
-							"dataset": {
-								"referenceName": "SourcePL3gitHub",
-								"type": "DatasetReference"
-							},
-							"name": "sourceGitHubPL3"
-						}
-					],
-					"sinks": [
-						{
-							"dataset": {
-								"referenceName": "DS_Sink_PL3",
-								"type": "DatasetReference"
-							},
-							"name": "SinkPL3"
-						}
-					],
-					"transformations": [
-						{
-							"name": "pivot0PL3"
-						}
-					],
-					"scriptLines": [
-						"source(output(",
-						"          ID as integer,",
-						"          Product as string,",
-						"          Sales as integer",
-						"     ),",
-						"     allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     ignoreNoFilesFound: false,",
-						"     partitionBy('hash', 1)) ~> sourceGitHubPL3",
-						"sourceGitHubPL3 pivot(groupBy(ID),",
-						"     pivotBy(Product),",
-						"     Total_amount_ = sum(Sales),",
-						"     columnNaming: '$N$V',",
-						"     lateral: true,",
-						"     partitionBy('hash', 1)) ~> pivot0PL3",
-						"pivot0PL3 sink(allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     umask: 0022,",
-						"     preCommands: [],",
-						"     postCommands: [],",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true) ~> SinkPL3"
-					]
-				}
+				"linkedServiceName": {
+					"referenceName": "LS_SQL_DB",
+					"type": "LinkedServiceReference"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [],
+				"typeProperties": {}
 			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/DataFlow_PL4')]",
-			"type": "Microsoft.DataFactory/factories/dataflows",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"type": "MappingDataFlow",
-				"typeProperties": {
-					"sources": [
-						{
-							"dataset": {
-								"referenceName": "DS_PL4_src",
-								"type": "DatasetReference"
-							},
-							"name": "source1"
-						}
-					],
-					"sinks": [
-						{
-							"dataset": {
-								"referenceName": "TF_PL4_DS",
-								"type": "DatasetReference"
-							},
-							"name": "TfSink"
-						}
-					],
-					"transformations": [
-						{
-							"name": "selectSTPL4"
-						},
-						{
-							"name": "WherePL4"
-						},
-						{
-							"name": "SplitCase"
-						},
-						{
-							"name": "TotalSalesPL4"
-						},
-						{
-							"name": "UKgrpbyCustID"
-						},
-						{
-							"name": "orderby"
-						}
-					],
-					"scriptLines": [
-						"source(output(",
-						"          InvoiceNo as integer,",
-						"          StockCode as integer,",
-						"          Description as string,",
-						"          Quantity as integer,",
-						"          InvoiceDate as date,",
-						"          UnitPrice as float,",
-						"          CustomerID as float,",
-						"          Country as string",
-						"     ),",
-						"     allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     inferDriftedColumnTypes: true,",
-						"     ignoreNoFilesFound: false,",
-						"     partitionBy('hash', 1)) ~> source1",
-						"source1 select(mapColumn(",
-						"          InvoiceNo,",
-						"          Description,",
-						"          Quantity,",
-						"          UnitPrice,",
-						"          CustomerID,",
-						"          Country",
-						"     ),",
-						"     partitionBy('hash', 1),",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true) ~> selectSTPL4",
-						"selectSTPL4 filter(InvoiceNo != 537670) ~> WherePL4",
-						"WherePL4 split(Country == 'United Kingdom',",
-						"     Country == 'France',",
-						"     Country == 'Germany',",
-						"     disjoint: false,",
-						"     partitionBy('hash', 1)) ~> SplitCase@(UK, France, Germany, Others)",
-						"SplitCase@Germany aggregate(groupBy(CustomerID),",
-						"     Total_sales = sum(toInteger(UnitPrice) * toInteger(Quantity)),",
-						"     partitionBy('hash', 1)) ~> TotalSalesPL4",
-						"SplitCase@UK aggregate(groupBy(CustomerID),",
-						"     Total_sales_UK_By_CustID = sum(toInteger(Quantity) * toInteger(UnitPrice)),",
-						"     partitionBy('hash', 1)) ~> UKgrpbyCustID",
-						"UKgrpbyCustID sort(desc(Total_sales_UK_By_CustID, true),",
-						"     partitionBy('hash', 1)) ~> orderby",
-						"orderby sink(allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     umask: 0022,",
-						"     preCommands: [],",
-						"     postCommands: [],",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true) ~> TfSink"
-					]
-				}
-			},
-			"dependsOn": []
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/LS_SQL_DB')]"
+			]
 		}
 	]
 }
