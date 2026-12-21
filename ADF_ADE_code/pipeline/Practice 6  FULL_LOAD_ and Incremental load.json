@@ -49,7 +49,10 @@
 				"typeProperties": {
 					"source": {
 						"type": "AzureSqlSource",
-						"sqlReaderQuery": "SELECT MAX(@{activity('Lookup_PC_6').output.firstRow.WatermarkColumn}) AS NewWatermarkValue\nFROM @{activity('Lookup_PC_6').output.firstRow.TableName}\n",
+						"sqlReaderQuery": {
+							"value": "SELECT MAX(@{activity('Lookup_PC_6').output.firstRow.WatermarkColumn}) AS NewWatermarkValue\nFROM @{activity('Lookup_PC_6').output.firstRow.TableName}\n",
+							"type": "Expression"
+						},
 						"queryTimeout": "02:00:00",
 						"partitionOption": "None"
 					},
@@ -92,20 +95,24 @@
 							"typeProperties": {
 								"source": {
 									"type": "AzureSqlSource",
-									"sqlReaderQuery": "SELECT * FROM @{activity('Lookup_PC_6').output.firstRow.TableName}\nWHERE @{activity('Lookup_PC_6').output.firstRow.WatermarkColumn} > '@{activity('Lookup_PC_6').output.firstRow.LastWatermarkValue}'\n  AND @{activity('Lookup_PC_6').output.firstRow.WatermarkColumn} <= '@{activity('Lookup_PC_6_Src').output.firstRow.NewWatermarkValue}'\n",
+									"sqlReaderQuery": {
+										"value": "SELECT * FROM @{activity('Lookup_PC_6').output.firstRow.TableName}\nWHERE @{activity('Lookup_PC_6').output.firstRow.WatermarkColumn} > '@{activity('Lookup_PC_6').output.firstRow.LastWatermarkValue}'\n  AND @{activity('Lookup_PC_6').output.firstRow.WatermarkColumn} <= '@{activity('Lookup_PC_6_Src').output.firstRow.NewWatermarkValue}'\n",
+										"type": "Expression"
+									},
 									"queryTimeout": "02:00:00",
 									"partitionOption": "None"
 								},
 								"sink": {
-									"type": "DelimitedTextSink",
-									"storeSettings": {
-										"type": "AzureBlobFSWriteSettings"
+									"type": "AzureSqlSink",
+									"writeBehavior": "upsert",
+									"upsertSettings": {
+										"useTempDB": true,
+										"keys": [
+											"OrderID"
+										]
 									},
-									"formatSettings": {
-										"type": "DelimitedTextWriteSettings",
-										"quoteAllText": true,
-										"fileExtension": ".txt"
-									}
+									"sqlWriterUseTableLock": false,
+									"disableMetricsCollection": false
 								},
 								"enableStaging": false,
 								"translator": {
@@ -119,8 +126,8 @@
 											},
 											"sink": {
 												"name": "OrderID",
-												"type": "String",
-												"physicalType": "String"
+												"type": "int",
+												"precision": 10
 											}
 										},
 										{
@@ -131,8 +138,7 @@
 											},
 											"sink": {
 												"name": "CustomerName",
-												"type": "String",
-												"physicalType": "String"
+												"type": "varchar"
 											}
 										},
 										{
@@ -145,8 +151,9 @@
 											},
 											"sink": {
 												"name": "Amount",
-												"type": "String",
-												"physicalType": "String"
+												"type": "decimal",
+												"scale": 2,
+												"precision": 10
 											}
 										},
 										{
@@ -157,8 +164,8 @@
 											},
 											"sink": {
 												"name": "ModifiedDate",
-												"type": "String",
-												"physicalType": "String"
+												"type": "datetime2",
+												"scale": 3
 											}
 										}
 									],
@@ -177,7 +184,7 @@
 							],
 							"outputs": [
 								{
-									"referenceName": "PC_6_DS_SINK",
+									"referenceName": "PC_6_DS_SINK_SQL",
 									"type": "DatasetReference"
 								}
 							]
@@ -207,15 +214,11 @@
 									"partitionOption": "None"
 								},
 								"sink": {
-									"type": "DelimitedTextSink",
-									"storeSettings": {
-										"type": "AzureBlobFSWriteSettings"
-									},
-									"formatSettings": {
-										"type": "DelimitedTextWriteSettings",
-										"quoteAllText": true,
-										"fileExtension": ".csv"
-									}
+									"type": "AzureSqlSink",
+									"preCopyScript": "TRUNCATE TABLE dbo.SalesOrders_Target;\n",
+									"writeBehavior": "insert",
+									"sqlWriterUseTableLock": false,
+									"disableMetricsCollection": false
 								},
 								"enableStaging": false,
 								"translator": {
@@ -229,8 +232,8 @@
 											},
 											"sink": {
 												"name": "OrderID",
-												"type": "String",
-												"physicalType": "String"
+												"type": "int",
+												"precision": 10
 											}
 										},
 										{
@@ -241,8 +244,7 @@
 											},
 											"sink": {
 												"name": "CustomerName",
-												"type": "String",
-												"physicalType": "String"
+												"type": "varchar"
 											}
 										},
 										{
@@ -255,8 +257,9 @@
 											},
 											"sink": {
 												"name": "Amount",
-												"type": "String",
-												"physicalType": "String"
+												"type": "decimal",
+												"scale": 2,
+												"precision": 10
 											}
 										},
 										{
@@ -267,8 +270,8 @@
 											},
 											"sink": {
 												"name": "ModifiedDate",
-												"type": "String",
-												"physicalType": "String"
+												"type": "datetime2",
+												"scale": 3
 											}
 										}
 									],
@@ -287,7 +290,7 @@
 							],
 							"outputs": [
 								{
-									"referenceName": "PC_6_DS_SINK",
+									"referenceName": "PC_6_DS_SINK_SQL",
 									"type": "DatasetReference"
 								}
 							]
@@ -318,11 +321,17 @@
 					"storedProcedureName": "[dbo].[usp_UpdateWatermark]",
 					"storedProcedureParameters": {
 						"TableName": {
-							"value": "@activity('Lookup_PC_6').output.firstRow.TableName",
+							"value": {
+								"value": "@activity('Lookup_PC_6').output.firstRow.TableName",
+								"type": "Expression"
+							},
 							"type": "String"
 						},
 						"NewWatermarkValue": {
-							"value": "@string(activity('Lookup_PC_6_Src').output.firstRow.NewWatermarkValue)",
+							"value": {
+								"value": "@string(activity('Lookup_PC_6_Src').output.firstRow.NewWatermarkValue)",
+								"type": "Expression"
+							},
 							"type": "String"
 						}
 					}
