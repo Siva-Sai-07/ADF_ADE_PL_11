@@ -1,0 +1,16 @@
+{
+	"name": "PC_7_DS_SINK",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_SQL_DB",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [],
+		"typeProperties": {
+			"schema": "dbo ",
+			"table": "stg_products"
+		}
+	}
+}
